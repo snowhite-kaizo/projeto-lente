@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projeto Lente — Painel do Manifold</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Barra Lateral (Sidebar) -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <span class="logo-icon">👁️</span>
+                <div class="logo-text">
+                    <h1>Lente</h1>
+                    <span>Manifold RAG v3</span>
+                </div>
+            </div>
+            <nav class="nav-links">
+                <button class="nav-btn active" data-tab="playground">
+                    <span class="btn-icon">🔍</span> RAG Playground
+                </button>
+                <button class="nav-btn" data-tab="settings">
+                    <span class="btn-icon">⚙️</span> Configurações
+                </button>
+                <button class="nav-btn" data-tab="ingest">
+                    <span class="btn-icon">⚡</span> Ingestão & Status
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <span class="status-dot online" id="status-server-dot"></span>
+                    <span id="status-server-text">Conectando...</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Área Principal de Conteúdo -->
+        <main class="main-content">
+            <!-- Painel: Playground -->
+            <section class="tab-panel active" id="panel-playground">
+                <header class="panel-header">
+                    <h2>RAG Playground</h2>
+                    <p>Faça buscas híbridas diretamente no manifold topológico e inspecione as notas correspondentes.</p>
+                </header>
+
+                <div class="search-box-container">
+                    <form id="search-form" class="search-form">
+                        <div class="search-input-wrapper">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="search-query" placeholder="Digite sua pergunta técnica (ex: chuveiro de 7500W no conduíte)..." required>
+                        </div>
+                        <button type="submit" class="primary-btn">Analisar</button>
+                    </form>
+                </div>
+
+                <div class="results-stats" id="results-stats" style="display: none;">
+                    Encontrados <strong id="results-count">0</strong> chunks em <span id="results-time">0</span>ms.
+                </div>
+
+                <div class="playground-layout">
+                    <!-- Resultados da Busca -->
+                    <div class="results-column">
+                        <div class="cards-list" id="search-results-list">
+                            <!-- Chunks serão injetados dinamicamente aqui -->
+                            <div class="empty-state">
+                                <span class="empty-icon">📂</span>
+                                <p>Digite uma pergunta acima para vasculhar a base de conhecimento.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Inspetor de Detalhes do Chunk -->
+                    <div class="inspector-column">
+                        <div class="inspector-card">
+                            <h3>Inspetor de Chunk</h3>
+                            <div id="inspector-content">
+                                <p class="muted-text">Selecione um resultado para inspecionar seus metadados, hierarquia e o texto completo indexado.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Painel: Configurações -->
+            <section class="tab-panel" id="panel-settings">
+                <header class="panel-header">
+                    <h2>Configurações do RAG</h2>
+                    <p>Ajuste os hiperparâmetros da busca híbrida e os limiares de fusão semântica/léxica.</p>
+                </header>
+
+                <div class="settings-grid">
+                    <div class="settings-card">
+                        <h3>Hiperparâmetros de Busca</h3>
+                        
+                        <div class="control-group">
+                            <label for="setting-top-k">
+                                <strong>Top K resultados</strong>
+                                <span class="tooltip">Quantidade de notas retornadas ao prompt final do LLM.</span>
+                            </label>
+                            <div class="slider-wrapper">
+                                <input type="range" id="setting-top-k" min="1" max="15" value="5">
+                                <span class="val-display" id="val-top-k">5</span>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="setting-k-rrf">
+                                <strong>Constante RRF (k)</strong>
+                                <span class="tooltip">Constante que penaliza ranks inferiores na fusão léxica/semântica.</span>
+                            </label>
+                            <div class="slider-wrapper">
+                                <input type="range" id="setting-k-rrf" min="10" max="120" value="60">
+                                <span class="val-display" id="val-k-rrf">60</span>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="setting-temp">
+                                <strong>Temperatura do LLM</strong>
+                                <span class="tooltip">Controla a criatividade da geração. 0.0 é totalmente determinístico.</span>
+                            </label>
+                            <div class="slider-wrapper">
+                                <input type="range" id="setting-temp" min="0" max="1" step="0.05" value="0.3">
+                                <span class="val-display" id="val-temp">0.3</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3>Provedor de LLM</h3>
+                        
+                        <div class="control-group">
+                            <label for="setting-model">
+                                <strong>Modelo Groq Ativo</strong>
+                            </label>
+                            <select id="setting-model" class="styled-select">
+                                <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Rápido & Inteligente)</option>
+                                <option value="mixtral-8x7b-32768">Mixtral 8x7B (Raciocínio complexo)</option>
+                                <option value="gemma2-9b-it">Gemma 2 9B (Leve & Preciso)</option>
+                            </select>
+                        </div>
+
+                        <div class="control-group">
+                            <label>
+                                <strong>Caminho do Vault</strong>
+                            </label>
+                            <input type="text" id="setting-vault-path" class="styled-input" readonly>
+                            <span class="field-desc">Carregado a partir do seu arquivo .env</span>
+                        </div>
+
+                        <button id="save-settings-btn" class="primary-btn">Salvar Configurações</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Painel: Ingestão e Status -->
+            <section class="tab-panel" id="panel-ingest">
+                <header class="panel-header">
+                    <h2>Ingestão & Status do Sistema</h2>
+                    <p>Monitore a saúde das APIs conectadas e acione re-indexações parciais ou completas.</p>
+                </header>
+
+                <div class="status-row">
+                    <div class="status-card">
+                        <div class="card-status-header">
+                            <h4>FastAPI Server</h4>
+                            <span class="indicator-badge online" id="badge-api">Online</span>
+                        </div>
+                        <p class="status-detail">Executando localmente na porta 8400.</p>
+                    </div>
+                    <div class="status-card">
+                        <div class="card-status-header">
+                            <h4>Groq API Key</h4>
+                            <span class="indicator-badge" id="badge-groq">Verificando...</span>
+                        </div>
+                        <p class="status-detail">Usado para o loop de agente autônomo.</p>
+                    </div>
+                    <div class="status-card">
+                        <div class="card-status-header">
+                            <h4>Manifold DB</h4>
+                            <span class="indicator-badge" id="badge-db">Verificando...</span>
+                        </div>
+                        <p class="status-detail">Armazenamento geométrico e índices FTS5.</p>
+                    </div>
+                </div>
+
+                <div class="ingest-box-container">
+                    <div class="settings-card">
+                        <h3>Indexar Nova Fonte</h3>
+                        <p>Você pode inserir o caminho de um novo arquivo PDF (ex: manuais, normas) ou reindexar uma pasta do seu Obsidian Vault.</p>
+                        
+                        <form id="ingest-form" class="ingest-form">
+                            <div class="input-row">
+                                <input type="text" id="ingest-path" placeholder="Digite o caminho absoluto da pasta ou arquivo..." class="styled-input" required>
+                                <button type="submit" class="secondary-btn" id="ingest-submit-btn">Indexar Fonte</button>
+                            </div>
+                        </form>
+
+                        <div class="ingest-log-container" id="ingest-log-box" style="display: none;">
+                            <h4>Log de Indexação</h4>
+                            <pre class="log-output" id="ingest-log-text"></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast-notification" id="toast"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

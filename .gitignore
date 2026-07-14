@@ -1,0 +1,29 @@
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Virtual Environment
+venv/
+.venv/
+env/
+
+# Environment variables and credentials
+.env
+
+# Project specific databases and generated data
+data/*
+!data/.gitkeep
+lente.db
+
+# Obsidian specific directories (if any in project root)
+.obsidian/
+
+# OS specific files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
